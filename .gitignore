@@ -1,0 +1,24 @@
+# ---------- build ----------
+target/
+*.class
+*.jar
+*.war
+
+# ---------- ide ----------
+.idea/
+*.iml
+.vscode/
+
+# ---------- python ----------
+__pycache__/
+*.pyc
+
+# ---------- backups ----------
+*.bak
+
+# ---------- local data ----------
+deploy/data/
+proto/chat/python/dist/
+
+# ---------- agent ----------
+.claude/
