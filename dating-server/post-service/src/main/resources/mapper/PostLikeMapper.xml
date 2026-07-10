@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dating.post.mapper.PostLikeMapper">
+
+    <!--
+        点赞 / 取消的幂等 upsert(design §9.3,MySQL 方言):
+        - ON DUPLICATE KEY UPDATE 命中 (user_id, post_id) 已有行时才更新
+        - status 与目标值相同则两列都保持原值,受影响行数为 0,service 直接 return
+        - 状态真变了返回 1 行(新插入) 或 2 行(更新),service 才去改 Redis 增量
+    -->
+    <update id="upsertStatus">
+        INSERT INTO post_likes (user_id, post_id, status, created_at, updated_at)
+        VALUES (#{userId}, #{postId}, #{status}, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
+        ON DUPLICATE KEY UPDATE
+            updated_at = IF(status = VALUES(status), updated_at, CURRENT_TIMESTAMP(6)),
+            status     = VALUES(status)
+    </update>
+
+</mapper>
