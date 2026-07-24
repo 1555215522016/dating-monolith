@@ -1,0 +1,58 @@
+# 单体本地基建。宿主端口避开本机已占用的 3306 / 6379。
+name: youjianxin-dating-dev
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: youjianxin-dating-dev-mysql
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: youjianxin-dating-dev
+      MYSQL_USER: dating
+      MYSQL_PASSWORD: dating123
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+00:00"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot123"]
+      interval: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    container_name: youjianxin-dating-dev-redis
+    ports:
+      - "6380:6379"
+
+  minio:
+    image: minio/minio:latest
+    container_name: youjianxin-dating-dev-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9100:9000"
+      - "9101:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    volumes:
+      - ./data/minio:/data
+
+  rmq-namesrv:
+    image: apache/rocketmq:5.2.0
+    container_name: youjianxin-dating-dev-rmq-namesrv
+    command: sh mqnamesrv
+    ports:
+      - "9876:9876"
+
+  rmq-broker:
+    image: apache/rocketmq:5.2.0
+    container_name: youjianxin-dating-dev-rmq-broker
+    depends_on:
+      - rmq-namesrv
+    command: sh mqbroker -n rmq-namesrv:9876 -c /home/rocketmq/conf/broker.conf
+    ports:
+      - "10909:10909"
+      - "10911:10911"
+      - "10912:10912"
+    volumes:
+      - ./rmq/broker.conf:/home/rocketmq/conf/broker.conf:ro
